@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write   # NuGet Trusted Publishing: the run's OIDC token is swapped for a short-lived API key
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,10 +36,16 @@ jobs:
       - name: Pack
         run: dotnet pack KBlazor/KBlazor.csproj -c Release -o ./nupkgs --no-restore
 
+      - name: NuGet login (Trusted Publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: kurtnelle
+
       - name: Push to NuGet
         run: |
           dotnet nuget push "./nupkgs/KBlazor.${{ steps.version.outputs.version }}.nupkg" \
-            --api-key "${{ secrets.NUGET_API_KEY }}" \
+            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
             --source https://api.nuget.org/v3/index.json \
             --skip-duplicate
 
