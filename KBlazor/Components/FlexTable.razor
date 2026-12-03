@@ -224,18 +224,18 @@
                     </MudText>
                 </TitleContent>
                 <DialogContent>
-                    @if (setting.PropertyInfo.PropertyType == typeof(string))
+                    @if (setting.FiltersAsDate)
+                    {
+                        <MudDatePicker @bind-Date="setting.GreaterThanDate" DateFormat="M/d/yyyy" Label="On or After" />
+                        <MudDatePicker @bind-Date="setting.LessThanDate" DateFormat="M/d/yyyy" Label="On or Before" />
+                        <RelativeDatePicker @bind-Value="setting.Filter" />
+                    }
+                    else if (setting.PropertyInfo.PropertyType == typeof(string))
                     {
                         <MudTextField T="string" @bind-Value="setting.Filter" Label="Text Filter" FullWidth
                                       Adornment="@(setting.Filter.Length > 0 ? Adornment.End : Adornment.None)"
                                       AdornmentIcon="@Icons.Material.Filled.RemoveCircleOutline"
                                       OnAdornmentClick="@(e => setting.Filter = string.Empty)" />
-                    }
-                    else if (setting.PropertyInfo.PropertyType == typeof(DateTime))
-                    {
-                        <MudDatePicker @bind-Date="setting.GreaterThanDate" DateFormat="M/d/yyyy" Label="On or After" />
-                        <MudDatePicker @bind-Date="setting.LessThanDate" DateFormat="M/d/yyyy" Label="On or Before" />
-                        <RelativeDatePicker @bind-Value="setting.Filter" />
                     }
                     else if (setting.PropertyInfo.PropertyType == typeof(TimeSpan))
                     {
@@ -367,17 +367,7 @@
                                     </MudText>
                                 </TitleContent>
                                 <DialogContent>
-                                    @if (setting.PropertyInfo.PropertyType == typeof(string))
-                                    {
-                                        <MudTextField T="string"
-                                                      @bind-Value="setting.Filter"
-                                                      Label="Text Filter"
-                                                      FullWidth
-                                                      Adornment="@(setting.Filter.Length > 0 ? Adornment.End : Adornment.None)"
-                                                      AdornmentIcon="@Icons.Material.Filled.RemoveCircleOutline"
-                                                      OnAdornmentClick="@(e => setting.Filter = string.Empty)" />
-                                    }
-                                    else if (setting.PropertyInfo.PropertyType == typeof(DateTime))
+                                    @if (setting.FiltersAsDate)
                                     {
                                         <MudDatePicker @bind-Date="setting.GreaterThanDate"
                                                        DateFormat="M/d/yyyy"
@@ -386,6 +376,16 @@
                                                        DateFormat="M/d/yyyy"
                                                        Label="On or Before" />
                                         <RelativeDatePicker @bind-Value="setting.Filter" />
+                                    }
+                                    else if (setting.PropertyInfo.PropertyType == typeof(string))
+                                    {
+                                        <MudTextField T="string"
+                                                      @bind-Value="setting.Filter"
+                                                      Label="Text Filter"
+                                                      FullWidth
+                                                      Adornment="@(setting.Filter.Length > 0 ? Adornment.End : Adornment.None)"
+                                                      AdornmentIcon="@Icons.Material.Filled.RemoveCircleOutline"
+                                                      OnAdornmentClick="@(e => setting.Filter = string.Empty)" />
                                     }
                                     else if (setting.PropertyInfo.PropertyType == typeof(TimeSpan))
                                     {

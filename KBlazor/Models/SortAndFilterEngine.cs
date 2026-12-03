@@ -103,6 +103,32 @@ namespace KBlazor.Models
                 var lambda = Expression.Lambda<Func<T, bool>>(predicate, param);
                 return query.Where(lambda);
             }
+            else if (body.Type == typeof(DateTime) || body.Type == typeof(DateTime?))
+            {
+                // Date range, inclusive at both ends, as a DateTime column filters (PropertySetting.GenerateWhere). A
+                // relative filter ("This Month") wins over the pickers. A nullable date guards on HasValue, so rows
+                // without one are excluded.
+                DateTime lower, upper;
+                if (RelativeDateCalc.IsValidRelativeDate(prop.Filter))
+                {
+                    lower = RelativeDateCalc.GetLowerDate(prop.Filter);
+                    upper = RelativeDateCalc.GetUpperDate(prop.Filter);
+                }
+                else
+                {
+                    lower = prop.GreaterThanDate ?? DateTime.MinValue;
+                    upper = prop.LessThanDate ?? DateTime.MaxValue;
+                }
+
+                var value = body.Type == typeof(DateTime?) ? Expression.Property(body, "Value") : body;
+                Expression predicate = Expression.AndAlso(
+                    Expression.GreaterThanOrEqual(value, Expression.Constant(lower)),
+                    Expression.LessThanOrEqual(value, Expression.Constant(upper)));
+                if (body.Type == typeof(DateTime?))
+                    predicate = Expression.AndAlso(Expression.Property(body, "HasValue"), predicate);
+
+                return query.Where(Expression.Lambda<Func<T, bool>>(predicate, param));
+            }
             else if (body.Type == typeof(string))
             {
                 // String contains (case-insensitive via ToLower)
@@ -126,6 +152,24 @@ namespace KBlazor.Models
                 // Fall back to GenerateWhere for other types
                 return prop.GenerateWhere(query);
             }
+        }
+
+        /// <summary>
+        /// The type at the end of <paramref name="column"/>'s [SortAndFilterOn] FilterPath, or null when it has none or
+        /// the path doesn't resolve.
+        /// </summary>
+        public static Type? FilterPathType(PropertyInfo? column)
+        {
+            var path = column?.GetCustomAttribute<SortAndFilterOnAttribute>()?.FilterPath;
+            if (string.IsNullOrEmpty(path)) return null;
+
+            Type? type = column!.ReflectedType ?? column.DeclaringType;
+            foreach (var name in path.Split('.'))
+            {
+                type = type?.GetProperty(name)?.PropertyType;
+                if (type == null) return null;
+            }
+            return type;
         }
 
         private static Expression BuildPropertyAccess(Expression root, string path)
