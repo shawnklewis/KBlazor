@@ -244,7 +244,7 @@ namespace KBlazor.Models
         {
             get
             {
-                if (PropertyInfo?.PropertyType == typeof(DateTime))
+                if (FiltersAsDate)
                 {
                     var result = $"{GreaterThanDate:yyyy-MM-dd},{LessThanDate:yyyy-MM-dd}";
                     return result != "," ? result : RelativeDateCalc.IsValidRelativeDate(filter) ? filter : string.Empty;
@@ -273,7 +273,7 @@ namespace KBlazor.Models
             set
             {
                 filter = value;
-                if (PropertyInfo?.PropertyType == typeof(DateTime) && !string.IsNullOrEmpty(filter))
+                if (FiltersAsDate && !string.IsNullOrEmpty(filter))
                 {
                     var parts = filter.Split(',', StringSplitOptions.RemoveEmptyEntries);
                     if (parts.Count() == 2)
@@ -326,6 +326,16 @@ namespace KBlazor.Models
                 }
             }
         }
+
+        /// <summary>
+        /// True when this column filters as a date: its own type is DateTime, or its [SortAndFilterOn] FilterPath leads
+        /// to a DateTime or DateTime?. The second lets a column that shows a date as text (a range such as "4-18 February")
+        /// get the On or After / On or Before filter, applied to the date behind it.
+        /// </summary>
+        [JsonIgnore]
+        public bool FiltersAsDate =>
+            PropertyInfo?.PropertyType == typeof(DateTime)
+            || SortAndFilterEngine.FilterPathType(PropertyInfo) is Type t && (t == typeof(DateTime) || t == typeof(DateTime?));
 
         /// <summary>
         /// True iff at least one filter dimension on this column carries a non-default value.
